@@ -98,7 +98,9 @@ function painel(h,p,bs){const P=$('painel');P.hidden=false;P.replaceChildren();c
 const limpa=()=>{for(const[,v]of vivos)larga(v.t,v.g);vivos.clear();$('grito').hidden=true;$('hud').classList.remove('grita');chM.visible=false;bravo.raiz.rotation.set(0,0,0);lento=1;aviso('');zapFim();est.visible=con.visible=false;$('forca').hidden=true;px=0;kFim=0};
 function ceus(){const[a,b]=CEUS[n%3];ceu=CEUT[n%3];nev.color.set(b);const noite=n%3===2;sol.intensity=noite?1.5:2.6;hemi.intensity=noite?1.25:1.5;sol.color.set(['#fff3d0','#ffc38a','#c9ccff'][n%3])}
 function intro(){cena1('intro',.01);J=null;n=0;limpa();ceus();$('hud').hidden=true;som.musica.pause();som.pegou.pause();cala();
-  painel(['Eu quero minha ','chave!'],'Ele dorme em cima da chave e não acorda por nada. Junta as frases, alcança a cama e arranca a chave.',[['Correr',()=>comeca(0,true)]])}
+  painel(['Eu quero minha ','chave!'],'Ele dorme em cima da chave e não acorda por nada. Junta as frases, alcança a cama e arranca a chave.',[['Correr',()=>comeca(0,true)]]);avisoSom()}
+// aviso de som na abertura: um toque liga e solta um grito para testar o volume
+function avisoSom(){const b=document.createElement('button');b.id='som';const i=document.createElement('i'),t=document.createElement('span');b.append(i,t);const tx=()=>{b.className=mudo?'off':'';t.textContent=mudo?'O som está desligado.\nToca aqui pra ligar.':'Joga com o som alto!\nToca aqui pra testar.'};tx();b.onclick=()=>{libera();if(mudo){mudo=false;guarda.poe('mudo',false);for(const k of LONGOS)som[k].muted=false;tx()}fala('acorda')};$('painel').querySelector('.bs').before(b)}
 function comeca(k,abre){n=k;limpa();ceus();som.pegou.pause();som.ronco.pause();J=nova(n,!guarda.le('sabe',false)&&n===0);$('painel').hidden=true;proxFala=9;jogo.focus?.({preventScroll:true});montaFrase();
   if(abre){cena1('abre',.5);som.ronco.pause()}else{larga1();fala(n%2?'acorda':'bora')}}
 function larga1(){cena1('jogo',.7);aviso('');$('hud').hidden=false;hud();som.musica.currentTime=0;som.musica.play()?.catch(()=>{})}
@@ -169,7 +171,7 @@ function desenha(dt){
   if(modo==='intro'||modo==='abre'){ // antes da corrida: ele berra ao lado da cama, e o grito empurra a cama ladeira abaixo
     const a=modo==='abre'?q:-1;hx=-1.3;hz=.7;ry=.75;bx=.8;bz=-.6;bry=-.1;camS=.44;camaX=0;camaY=0;parado();vC=0;
     tP.set(.05,3.2,8.4);tA.set(0,-1.05,-1);P.raiva=1;P.lx=.55;
-    if(a<0){P.abre=.03;P.dente=0;P.peR=[0,-.45*Math.max(0,Math.sin(T*10))];P.mE=V(-1.5,1.0,.55);P.mD=V(1.5,1.0,.55);P.rz=.03*Math.sin(T*1.7);vez('ronco'+(T/4.5|0),liberado,()=>{som.ronco.currentTime=0;som.ronco.play()?.catch(()=>{})})}
+    if(a<0){if(tv===null){P.abre=.03;P.dente=0}P.peR=[0,-.45*Math.max(0,Math.sin(T*10))];P.mE=V(-1.5,1.0,.55);P.mD=V(1.5,1.0,.55);P.rz=.03*Math.sin(T*1.7);vez('ronco'+(T/4.5|0),liberado,()=>{som.ronco.currentTime=0;som.ronco.play()?.catch(()=>{})})}
     else{tA.set(0,.95,-1.6);tP.set(.05,1.9,7.7);vez('v',a>.12,()=>fala('bora'));
       if(a<2.75){P.mE=V(-1.55+.12*ruido(T,4)*vol,1.5+1.2*vol,.7);P.mD=V(1.55+.12*ruido(T,5)*vol,1.5+1.2*vol,.7);P.y+=.2*vol;P.rx=.1+.12*vol;P.veia=1.5*vol;ry=.75+.25*suave(a*2);by=.07*Math.abs(ruido(T,6))*vol;brz=.03*ruido(T,7)*vol;treme=Math.max(treme,vol*.3);aviso(a>.9&&a<1.75?'ACORDA!':a>.15&&a<.9?'BORA!':'')}
       vez('solta',a>2.05,()=>{curto('pop');curto('quebra');treme=.9;solta(1,.2,1,12,1.2)});
@@ -231,7 +233,7 @@ let vel=1;function quadro(agora){requestAnimationFrame(quadro);const bruto=clamp
   const c0=performance.now();desenha(Math.min(.06,bruto));window.jogoChave.cpu=performance.now()-c0;
   // aparelho fraco: baixa a nitidez
   if(modo==='jogo'){som50+=bruto;if(++nq===45){const m=som50/45;window.jogoChave.ms=m*1000;som50=nq=0;if(antesQ){if(m>antesQ*.88){dpr=dprA;mede(1);travaQ=true}antesQ=0}else if(m>.021&&dpr>1.2&&!travaQ){antesQ=m;dprA=dpr;dpr=Math.max(1.2,dpr*.78);mede(1)}}}}
-window.jogoChave={r,get J(){return J},get modo(){return modo},set auto(v){auto=v},get voz(){return voz&&som[voz].currentTime},get px(){return px},set vel(v){vel=v},get q(){return T-tC},get zap(){return zapV},get frase(){return[...$('gp').querySelectorAll('span')].map(s=>+s.classList.contains('vai')).join('')},ms:0};
+window.jogoChave={r,get J(){return J},get modo(){return modo},set auto(v){auto=v},get voz(){return voz&&som[voz].currentTime},get px(){return px},get mudo(){return mudo},set vel(v){vel=v},get q(){return T-tC},get zap(){return zapV},get frase(){return[...$('gp').querySelectorAll('span')].map(s=>+s.classList.contains('vai')).join('')},ms:0};
 // aquece: desenha uma vez cada peça antes de começar, para não engasgar quando ela aparece
 {dP.copy(cP);dA.copy(cA);con.visible=est.visible=true;const L=Object.keys(MOLDE).flatMap(k=>[0,1,2,3].map(i=>{const g=pega(k);g.position.set((i%3-1)*2,0,-8-i*6);return[k,g]}));for(const m of palavraM.flat())r.initTexture(m.map);r.initTexture(zapM.map);for(const c of CEUT)r.initTexture(c);ob.position.set(0,1,-6);ob.scale.setScalar(1);ob.updateMatrix();for(const o of[moe,po,ris]){o.setMatrixAt(0,ob.matrix);o.visible=true}chM.visible=true;desenha(.016);chM.visible=ris.visible=moe.visible=true;r.render(C,cam);r.render(C,camR);for(const[k,g]of L)larga(k,g);chM.visible=false}
 intro();requestAnimationFrame(quadro);
