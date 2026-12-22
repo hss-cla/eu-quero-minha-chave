@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Eu quero minha chave!</title>
+<meta name="claude:search" content="Jogo de corrida infinita em 3D, em português, no estilo Subway Surfers e Temple Run. Um cadeado vermelho corre atrás de uma cama com rodinhas onde o cadeado azul foge dormindo com a chave. Arrasta para desviar, pular e escorregar, junta frases tiradas de áudios até gritar EU QUERO MINHA CHAVE, alcança a cama e disputa a chave num cabo de guerra de toques rápidos. Rua ensolarada, desenho animado.">
+<meta name="description" content="Junta as frases, alcança a cama e arranca a chave.">
+<meta name="robots" content="noindex,nofollow">
+<meta property="og:type" content="website"><meta property="og:url" content="https://hss-cla.github.io/eu-quero-minha-chave/"><meta property="og:title" content="Eu quero minha chave!"><meta property="og:description" content="Ele dorme em cima da chave e não acorda por nada. Corre!"><meta property="og:image" content="https://hss-cla.github.io/eu-quero-minha-chave/previa.jpg"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta name="twitter:card" content="summary_large_image">
+<link rel="icon" type="image/png" href="icone.png"><link rel="apple-touch-icon" href="icone.png"><link rel="manifest" href="app.webmanifest">
+<meta name="theme-color" content="#1c6ea3"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="Minha chave">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
+<style>
+@font-face{font-family:Grito;src:url(ProtestStrike-Regular.ttf);font-display:block}
+:root{color-scheme:light;--v:#ea4530;--a:#3aa1d8;--c:#fff6cf;--t:#3a0a12;--l:#ffcf2e;--f:Grito,Impact,sans-serif}
+*{box-sizing:border-box;margin:0;-webkit-tap-highlight-color:transparent}
+[hidden]{display:none!important}
+html,body{height:100%;overflow:hidden;background:#1c6ea3;overscroll-behavior:none}
+body{font:600 17px/1.35 system-ui,-apple-system,"Segoe UI",sans-serif;color:var(--c);user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+#jogo{position:relative;height:100vh;height:100dvh;width:min(100vw,68vh);margin:auto;overflow:hidden;touch-action:none;outline:none}
+canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+.txt{font-family:var(--f);line-height:1;color:var(--c);-webkit-text-stroke:.16em var(--t);paint-order:stroke fill;font-weight:400}
+#hud{position:absolute;inset:0 0 auto;padding:calc(10px + env(safe-area-inset-top)) 12px 10px;pointer-events:none}
+#lin{display:flex;align-items:center;gap:12px;font-size:28px}#lin>:nth-child(2){color:var(--l);flex:1}
+#pausa{pointer-events:auto;width:46px;height:46px;border:3px solid var(--t);border-radius:13px;background:var(--c);display:grid;place-items:center;cursor:pointer}
+#pausa::before{content:"";width:14px;height:17px;border:solid var(--t);border-width:0 5px}
+#frase{display:flex;justify-content:center;gap:6px;margin-top:8px}
+#frase b{font:400 clamp(17px,5.4vw,23px)/1 var(--f);padding:7px 9px 6px;border-radius:9px;border:3px solid var(--t);background:#3a0a1288;color:#fff9}
+#frase b.tem{background:var(--l);color:var(--t);animation:pop .35s}
+#frase.cheia b{background:var(--v);color:#fff}
+@keyframes pop{40%{transform:scale(1.45) rotate(-5deg)}}
+#pips{display:flex;justify-content:center;gap:6px;margin-top:8px;height:14px}#pips i{width:44px;height:12px;border:3px solid var(--t);border-radius:7px;background:#fff6}#pips i.tem{background:var(--v)}
+#hud.grita #frase,#hud.grita #pips,#hud.grita #zap{opacity:0}
+#frase[data-k="2"] b{border-color:#fff}#frase[data-k="2"] b.tem{border-color:var(--t)}
+#zap{display:flex;align-items:center;gap:10px;width:min(330px,94%);margin:10px auto 0;padding:8px 14px 8px 9px;border:3px solid #143a22;border-radius:20px 20px 20px 5px;background:#4fdc78;color:#0d2a18}
+#zap i{flex:none;width:34px;height:34px;border-radius:50%;background:var(--v);border:3px solid #143a22;display:grid;place-items:center}#zap i::before{content:"";border:solid transparent;border-width:7px 0 7px 11px;border-left-color:#fff;margin-left:3px}
+#zo{flex:none;display:flex;gap:3px;align-items:center;height:28px}#zo b{width:4px;height:100%;border-radius:2px;background:#0d2a18}
+#zl{flex:1;font-size:16px;line-height:1.15;min-height:2.3em;display:flex;align-items:center}
+#forca{position:absolute;left:12%;right:12%;top:31%;height:30px;border:4px solid var(--t);border-radius:16px;background:#fff9;overflow:hidden;pointer-events:none}#fb{height:100%;background:var(--l);transform-origin:0 50%;transform:scaleX(0)}#forca.acaba{border-color:var(--v)}#forca.acaba #fb{background:var(--v)}
+#aviso{position:absolute;left:0;right:0;top:24%;text-align:center;font-size:clamp(26px,8vw,36px);pointer-events:none}
+#grito{position:absolute;inset:0;pointer-events:none}
+#grito svg{position:absolute;left:0;width:100%;top:7%;height:27%}
+#gp{position:absolute;left:0;right:0;top:31%;text-align:center;white-space:nowrap;line-height:.98;transform:rotate(-4deg)}
+#gp div{line-height:1}#gp span{display:inline-block;margin:0 .1em;opacity:0;transform:scale(2.4);transition:transform .11s cubic-bezier(.2,1.6,.5,1),opacity .05s;}
+#gp span.vai{opacity:1;transform:none}
+#gp span:last-child{color:var(--l)}
+#painel{position:absolute;inset:auto 0 0;display:flex;flex-direction:column;align-items:center;gap:12px;text-align:center;padding:44px 20px calc(26px + env(safe-area-inset-bottom));background:var(--v);clip-path:polygon(0 24px,9% 8px,18% 26px,30% 6px,41% 24px,54% 5px,66% 25px,78% 8px,89% 26px,100% 10px,100% 100%,0 100%);color:#fff}
+#painel h1{font:400 clamp(38px,12.5vw,58px)/.95 var(--f);color:var(--c);text-wrap:balance}
+#painel h1 em{font-style:normal;color:var(--l)}
+#painel p{max-width:22em;text-wrap:balance}
+.bs{display:flex;gap:10px;flex-wrap:wrap;justify-content:center}
+.bs button{font:400 25px/1 var(--f);min-height:56px;padding:0 26px;border:3px solid var(--t);border-radius:15px;background:var(--l);color:var(--t);cursor:pointer}
+.bs button.s{background:var(--t);color:var(--c);font-size:18px;padding:0 18px}
+.bs button:active{transform:translateY(2px)}button:focus-visible{outline:4px solid #fff;outline-offset:2px}
+@media(prefers-reduced-motion:reduce){#frase b.tem{animation:none}}
+</style>
+<script type="importmap">{"imports":{"three":"./three/three.module.js","three/addons/geometries/RoundedBoxGeometry.js":"./three/RoundedBoxGeometry.js","three/addons/environments/RoomEnvironment.js":"./three/RoomEnvironment.js"}}</script>
+</head>
+<body>
+<main id="jogo" tabindex="-1">
+  <canvas id="tela"></canvas>
+  <div id="hud" hidden><div id="lin"><span class="txt" id="mt">0 m</span><span class="txt" id="mo">0</span><button id="pausa" aria-label="Pausar"></button></div>
+    <div id="frase" aria-label="Frase"></div><div id="pips" aria-label="Gritos para alcançar a cama"><i></i><i></i><i></i></div>
+    <div id="zap" hidden><i></i><div id="zo"><b></b><b></b><b></b><b></b><b></b><b></b><b></b></div><span id="zl"></span></div></div>
+  <div id="aviso" class="txt"></div><div id="forca" hidden><div id="fb"></div></div>
+  <div id="grito" hidden><svg viewBox="0 0 390 260" preserveAspectRatio="none" aria-hidden="true"><path fill="none" stroke="#3a0a12" stroke-width="9" stroke-linejoin="round" vector-effect="non-scaling-stroke" d="M-12 26 60 6 118 24 190 4 262 22 330 5 402 20V238L334 256 268 238 196 257 122 238 58 255-12 236Z"/></svg><div id="gp"></div></div>
+  <section id="painel"><h1>Eu quero minha <em>chave!</em></h1><p>Soltando a cama...</p></section>
+</main>
+<script type="module" src="jogo.js"></script>
+</body>
+</html>

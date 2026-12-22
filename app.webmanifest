@@ -1,0 +1,1 @@
+{"name": "Eu quero minha chave!", "short_name": "Minha chave", "start_url": "./", "scope": "./", "display": "fullscreen", "orientation": "portrait", "background_color": "#1c6ea3", "theme_color": "#1c6ea3", "lang": "pt-BR", "icons": [{"src": "icone.png", "sizes": "512x512", "type": "image/png"}]}
