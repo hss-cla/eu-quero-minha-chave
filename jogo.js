@@ -10,13 +10,18 @@ const suave=k=>{k=clamp(k);return k*k*(3-2*k)},ruido=(t,s)=>Math.sin(t*37.1+s*9.
 const guarda={le(k,d){try{return JSON.parse(localStorage.getItem('chave-'+k))??d}catch{return d}},poe(k,v){try{localStorage.setItem('chave-'+k,JSON.stringify(v))}catch{}}};
 
 // ---------- som. Voz e trilha em <audio> (tocam com o iPhone no silencioso); efeitos curtos em Web Audio (resposta imediata)
-const FALA={chave:3.35,bora:.25,pegar:7.05,acorda:9.9,desgracado:11.45,odio:46,possesso:48.4,irresp:12.86,zap1:16.95,zap2:21.97,zap3:24.53,zap4:30.66,zap5:35.23,zap6:38,zap7:41.41},LONGOS=[...Object.keys(FALA),'pegou','ronco','musica'],CURTOS=['puxa','pop','zapin','moeda','letra0','letra1','letra2','letra3','pulo','desliza','lado','quebra','tropeca'];
+const FALA={chave:3.35,bora:.25,pegar:7.05,acorda:9.9,desgracado:11.45,odio:46,possesso:48.4,irresp:12.86,zap1:16.95,zap2:21.97,zap3:24.53,zap4:30.66,zap5:35.23,zap6:38,zap7:41.41},MIDIA=['pegou','ronco','musica'],LONGOS=[...Object.keys(FALA),...MIDIA],CURTOS=['puxa','pop','zapin','moeda','letra0','letra1','letra2','letra3','pulo','desliza','lado','quebra','tropeca'];
 let mudo=guarda.le('mudo',false);const som={},buf={};const F=await(await fetch('fala.json')).json();
-await Promise.all([...LONGOS.map(async n=>{const a=new Audio();a.preload='auto';a.src=URL.createObjectURL(new Blob([await(await fetch(n+'.mp4')).arrayBuffer()],{type:'audio/mp4'}));a.muted=mudo;som[n]=a}),...CURTOS.map(async n=>{buf[n]=await(await fetch(n+'.wav')).arrayBuffer()})]);
+// voz em Web Audio, já decodificada: começa e para na hora, sem uma fala por cima da outra
+const Off=window.OfflineAudioContext||window.webkitOfflineAudioContext,deco=new Off(1,1,44100),abreSom=b=>new Promise((s,n)=>{const p=deco.decodeAudioData(b,s,n);p?.catch?.(n)});
+class Voz{constructor(b){this.b=b;this.o=0;this.m=mudo;this.s=null}get duration(){return this.b.duration}get currentTime(){return this.s?Math.min(this.b.duration,this.o+Math.max(0,ctx.currentTime-this.t)):this.o}set currentTime(v){this.o=v}get muted(){return this.m}set muted(v){this.m=v;if(this.g)this.g.gain.value=v?0:1}
+  play(){if(!ctx)return Promise.reject();if(this.s)return Promise.resolve();const s=ctx.createBufferSource(),g=ctx.createGain();s.buffer=this.b;g.gain.value=this.m?0:1;s.connect(g).connect(ctx.destination);this.t=ctx.currentTime;s.start(0,this.o);this.s=s;this.g=g;s.onended=()=>{if(this.s===s){this.s=null;this.o=0;this.onended?.()}};return Promise.resolve()}
+  pause(){const s=this.s;if(!s)return;this.o=this.currentTime;this.s=null;const t=ctx.currentTime;this.g.gain.setValueAtTime(this.m?0:1,t);this.g.gain.linearRampToValueAtTime(0,t+.03);s.stop(t+.04)}}
+await Promise.all([...Object.keys(FALA).map(async n=>{som[n]=new Voz(await abreSom(await(await fetch(n+'.mp4')).arrayBuffer()))}),...MIDIA.map(async n=>{const a=new Audio();a.preload='auto';a.src=URL.createObjectURL(new Blob([await(await fetch(n+'.mp4')).arrayBuffer()],{type:'audio/mp4'}));a.muted=mudo;som[n]=a}),...CURTOS.map(async n=>{buf[n]=await abreSom(await(await fetch(n+'.wav')).arrayBuffer())})]);
 som.musica.loop=true;let ctx=null,liberado=false;
-function libera(){if(liberado){ctx?.resume?.();return}liberado=true;try{if(navigator.audioSession)navigator.audioSession.type='playback'}catch{}
-  for(const n of LONGOS){const a=som[n];a.muted=true;const fim=()=>{if(n!=='musica'&&voz!==n&&!(n==='ronco'&&modo!=='intro')){a.pause();a.currentTime=0}a.muted=mudo};const p=a.play();p?p.then(fim,()=>{a.muted=mudo}):fim()}
-  try{ctx=new(window.AudioContext||window.webkitAudioContext)();for(const n of CURTOS)ctx.decodeAudioData(buf[n],b=>{buf[n]=b})}catch{ctx=null}}
+function libera(){if(liberado){if(ctx&&ctx.state!=='running')ctx.resume?.();return}liberado=true;try{if(navigator.audioSession)navigator.audioSession.type='playback'}catch{}
+  for(const n of MIDIA){const a=som[n];a.muted=true;const fim=()=>{if(n!=='musica'&&voz!==n&&!(n==='ronco'&&modo!=='intro')){a.pause();a.currentTime=0}a.muted=mudo};const p=a.play();p?p.then(fim,()=>{a.muted=mudo}):fim()}
+  try{ctx=new(window.AudioContext||window.webkitAudioContext)();ctx.resume?.()}catch{ctx=null}}
 const curto=(n,g=1)=>{if(!ctx||mudo||!(buf[n]instanceof AudioBuffer))return;const s=ctx.createBufferSource(),v=ctx.createGain();s.buffer=buf[n];v.gain.value=g;s.connect(v).connect(ctx.destination);s.start()};
 let voz=null,tVozIni=0;const fala=n=>{if(voz&&som[voz])som[voz].pause();voz=n;tVozIni=performance.now();const a=som[n];try{a.currentTime=0}catch{}a.play()?.catch(()=>{});a.onended=()=>{if(voz===n)voz=null}};
 const cala=()=>{if(voz){som[voz].pause();voz=null}};
@@ -115,9 +120,9 @@ function puxao(){if(modo!=='puxa'||T-tC<.95||px>=1)return;px=Math.min(1,px+1/(12
 function pegou(){cena1('pegou',.3);$('forca').hidden=true;aviso('');curto('pop');cala();som.musica.pause();guarda.poe('sabe',true)}
 function telaPegou(){const m=total(),R=rec();if(m>R)guarda.poe('recorde',m);kFim=1;corte(.6);aviso('');painel(['A ','chave',' é minha!'],`${m} m, ${J.moedas} moedas. O azul nem acordou.`,[['Próxima fuga',()=>comeca(n+1)],['Sair',intro,1]])}
 // balão de áudio: toca a fala inteira com legenda
-let zapN=guarda.le('zap',0),zapV=null,zapL=[];function zapFim(){zapV=null;$('zap').hidden=true}
-function zap(){const k=zapN++%7+1;guarda.poe('zap',zapN);curto('zapin');const v='zap'+k;fala(v);zapV=v;const a=FALA[v],b=a+(som[v].duration||4);J.ima=b-a;zapL=[];for(const[t0,t1,w]of F.pal){if(t0<a-.03||t1>b+.2)continue;const u=zapL.at(-1);if(u&&(u[1]+' '+w).length<=20&&!/[,.!?]$/.test(u[1]))u[1]+=' '+w;else zapL.push([t0,w])}$('zap').hidden=false;$('zl').textContent=''}
-function zapTela(){if(!zapV)return;if(voz!==zapV){zapFim();return}const t=tVoz();let c='';for(const[a,w]of zapL)if(t>=a-.05)c=w;c=c.replace(/[,.]$/,'');if($('zl').textContent!==c)$('zl').textContent=c;const v=at('vol',t);[...$('zo').children].forEach((b,i)=>{b.style.transform=`scaleY(${.2+.8*clamp(v*(.5+.5*Math.abs(Math.sin(T*13+i*1.7))))})`})}
+let zapN=guarda.le('zap',0),zapV=null,zapL=[],zapEspera=false;function zapFim(){zapV=null;zapEspera=false;$('zap').hidden=true}
+function zap(){if(voz){if(!zapV){zapEspera=true;curto('zapin');$('zap').hidden=false;$('zl').textContent='...'}return}zapEspera=false;const k=zapN++%7+1;guarda.poe('zap',zapN);curto('zapin');const v='zap'+k;fala(v);zapV=v;const a=FALA[v],b=a+(som[v].duration||4);J.ima=b-a;zapL=[];for(const[t0,t1,w]of F.pal){if(t0<a-.03||t1>b+.2)continue;const u=zapL.at(-1);if(u&&(u[1]+' '+w).length<=20&&!/[,.!?]$/.test(u[1]))u[1]+=' '+w;else zapL.push([t0,w])}$('zap').hidden=false;$('zl').textContent=''}
+function zapTela(){if(zapEspera&&!voz)zap();if(!zapV)return;if(voz!==zapV){zapFim();return}const t=tVoz();let c='';for(const[a,w]of zapL)if(t>=a-.05)c=w;c=c.replace(/[,.]$/,'');if($('zl').textContent!==c)$('zl').textContent=c;const v=at('vol',t);[...$('zo').children].forEach((b,i)=>{b.style.transform=`scaleY(${.2+.8*clamp(v*(.5+.5*Math.abs(Math.sin(T*13+i*1.7))))})`})}
 let av='';function aviso(t){if(t===av)return;av=t;$('aviso').textContent=t}
 // as três frases, cada palavra na hora da voz; a principal é a última (MINHA entra no lugar do palavrão)
 const GR=[{f:'irresp',l:[['VOCÊ TÁ','ACHANDO'],['O QUÊ?']],h:[.04,.86,1.16],d:1.9,c:'#7fd0ff'},{f:'pegar',l:[['EU VOU','PEGAR'],['A CHAVE!']],h:[.05,.79,1.85],d:2.6,c:'#ff9d5c'},{f:'chave',l:[['EU','QUERO'],['MINHA','CHAVE!']],h:[.05,.17,.38,.91],d:1.75,c:'#ffcf2e'}];let gG=GR[2];
@@ -126,7 +131,7 @@ let hk='',hT=0;function hud(){if(T-hT>.2||T<hT||J.d<1){hT=T;$('mt').textContent=
 
 // ---------- dedo e teclado
 let p0=null;const age=m=>{if(modo!=='jogo')return;const e=move(J,m);if(e==='pulo')curto('pulo');else if(e==='desliza')curto('desliza');else if(e==='lado')curto('lado')};
-jogo.addEventListener('pointerdown',e=>{if(e.target.closest('button'))return;if(modo==='puxa'){puxao();return}if(modo==='abre'&&T-tC>.4){cala();J.cama=20;larga1();return}p0=[e.clientX,e.clientY,e.pointerId,'']});
+jogo.addEventListener('pointerdown',e=>{if(e.target.closest('button'))return;if(liberado)libera();if(modo==='puxa'){puxao();return}if(modo==='abre'&&T-tC>.4){cala();J.cama=20;larga1();return}p0=[e.clientX,e.clientY,e.pointerId,'']});
 jogo.addEventListener('pointermove',e=>{if(!p0||e.pointerId!==p0[2])return;const x=e.clientX-p0[0],y=e.clientY-p0[1];if(Math.max(Math.abs(x),Math.abs(y))<18)return;const m=Math.abs(x)>Math.abs(y)?(x>0?'dir':'esq'):(y>0?'desce':'pula');p0[0]=e.clientX;p0[1]=e.clientY;if(m===p0[3])return;p0[3]=m;age(m)});
 for(const k of['pointerup','pointercancel'])addEventListener(k,()=>{p0=null});
 for(const k of['touchstart','touchmove'])jogo.addEventListener(k,e=>{if(!e.target.closest('button'))e.preventDefault()},{passive:false});jogo.addEventListener('contextmenu',e=>e.preventDefault());
@@ -139,7 +144,7 @@ function trata(ev){for(const e of ev){const k=Array.isArray(e)?e[0]:e,o=e[1];
   if(k==='chao'){solta(J.x,.1,.2,5,.5);tChao=T}
   if(k==='zap'){zap();solta(J.x,1.4,0,8)}
   if(k==='grito'){zapFim();gG=GR[Math.min(J.gritos,3)-1];tG=T;AMA.set(gG.c);$('gp').replaceChildren(...gG.l.map(l=>{const d=document.createElement('div');for(const w of l){const s=document.createElement('span');s.className='txt';s.textContent=w;d.append(s)}return d}));tamanhos();fala(gG.f);$('grito').hidden=false;$('hud').classList.add('grita');proxFala=J.t+8;treme=.6}
-  if(k==='tropeca'){curto('tropeca');treme=.8;lanca(o,.7);zapFim();fala(['desgracado','odio','possesso'][Math.random()*3|0]);proxFala=J.t+7}
+  if(k==='tropeca'){curto('tropeca');treme=.8;lanca(o,.7);if(!voz&&!zapEspera)fala(['desgracado','odio','possesso'][Math.random()*3|0]);proxFala=J.t+7}
   if(k==='perdeLetra')solta(J.x,1.8,0,10,1.2);
   if(k==='quebra'){curto('quebra');treme=.35;lanca(o,1);solta((o.p-1)*PISTA,1.2,-1,9,1.4)}
     if(k==='caiu')acabou();if(k==='alcancou')alcancou()}}
@@ -229,11 +234,11 @@ let vel=1;function quadro(agora){requestAnimationFrame(quadro);const bruto=clamp
   if(J!==Jm){Jm=J;marca()}
   const gr=modo==='jogo'&&T-tG<gG.d;lento+=((gr?.6:1)-lento)*Math.min(1,bruto*9);T+=bruto;
   for(let q=bruto*lento;q>1e-4&&modo==='jogo';q-=.02)regra(Math.min(.02,q));
-  if(modo==='jogo'){hud();ensina();gritoTela();zapTela();if(J.t>proxFala&&!voz&&J.turbo<=0){proxFala=J.t+9+Math.random()*4;fala(['acorda','odio','possesso'][Math.random()*3|0])}}
+  if(modo==='jogo'){hud();ensina();gritoTela();zapTela();if(J.t>proxFala&&!voz&&!zapEspera&&J.turbo<=0&&!J.itens.some(i=>i.t!=='moeda'&&!i.foi&&i.s>J.d&&i.s-J.d<J.v*3.6)){proxFala=J.t+9+Math.random()*4;fala(['acorda','odio','possesso'][Math.random()*3|0])}}
   const c0=performance.now();desenha(Math.min(.06,bruto));window.jogoChave.cpu=performance.now()-c0;
   // aparelho fraco: baixa a nitidez
   if(modo==='jogo'){som50+=bruto;if(++nq===45){const m=som50/45;window.jogoChave.ms=m*1000;som50=nq=0;if(antesQ){if(m>antesQ*.88){dpr=dprA;mede(1);travaQ=true}antesQ=0}else if(m>.021&&dpr>1.2&&!travaQ){antesQ=m;dprA=dpr;dpr=Math.max(1.2,dpr*.78);mede(1)}}}}
-window.jogoChave={r,get J(){return J},get modo(){return modo},set auto(v){auto=v},get voz(){return voz&&som[voz].currentTime},get px(){return px},get mudo(){return mudo},set vel(v){vel=v},get q(){return T-tC},get zap(){return zapV},get frase(){return[...$('gp').querySelectorAll('span')].map(s=>+s.classList.contains('vai')).join('')},ms:0};
+window.jogoChave={r,get J(){return J},get modo(){return modo},set auto(v){auto=v},get voz(){return voz&&som[voz].currentTime},get px(){return px},get fala(){return{voz,zapEspera,tocando:Object.keys(FALA).filter(k=>som[k].s)}},get mudo(){return mudo},falar:fala,set vel(v){vel=v},get q(){return T-tC},get zap(){return zapV},get frase(){return[...$('gp').querySelectorAll('span')].map(s=>+s.classList.contains('vai')).join('')},ms:0};
 // aquece: desenha uma vez cada peça antes de começar, para não engasgar quando ela aparece
 {dP.copy(cP);dA.copy(cA);con.visible=est.visible=true;const L=Object.keys(MOLDE).flatMap(k=>[0,1,2,3].map(i=>{const g=pega(k);g.position.set((i%3-1)*2,0,-8-i*6);return[k,g]}));for(const m of palavraM.flat())r.initTexture(m.map);r.initTexture(zapM.map);for(const c of CEUT)r.initTexture(c);ob.position.set(0,1,-6);ob.scale.setScalar(1);ob.updateMatrix();for(const o of[moe,po,ris]){o.setMatrixAt(0,ob.matrix);o.visible=true}chM.visible=true;desenha(.016);chM.visible=ris.visible=moe.visible=true;r.render(C,cam);r.render(C,camR);for(const[k,g]of L)larga(k,g);chM.visible=false}
 intro();requestAnimationFrame(quadro);

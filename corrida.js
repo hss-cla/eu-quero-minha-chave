@@ -18,7 +18,7 @@ function enche(j){const r=j.rnd;while(j.prox<j.d+95){const s=j.prox,ult=j.rota.a
     // palavra da frase: no meio do vão, na pista do caminho ou vizinha
     const viz=()=>Math.max(0,Math.min(2,p+(r()<.5?-1:1)));if(++j.semLetra>=3&&k>1){j.semLetra=0;const alta=!noP&&r()<.35;j.itens.push({id:++j.id,t:'letra',p:r()<.35?p:viz(),s:s+gap*.46,y:alta?2.75:1.1,alta})}
     // áudio recebido: toca uma fala e puxa as moedas enquanto toca
-    else if(++j.semZap>=5&&k>3){j.semZap=0;j.itens.push({id:++j.id,t:'zap',p:viz(),s:s+gap*.5,y:1.1})}
+    else if(++j.semZap>=5&&k>3&&j.semLetra===1){j.semZap=0;j.itens.push({id:++j.id,t:'zap',p:viz(),s:s+gap*.5,y:1.1})}
     j.prox=s+gap}}
 export function move(j,m){if(j.fim)return;if(m==='esq'&&j.pista>0)j.pista--;else if(m==='dir'&&j.pista<2)j.pista++;else if(m==='pula'){if(j.y<=.02){j.vy=PULO;j.y=.03;j.desl=0;return'pulo'}j.fila=.16;return}else if(m==='desce'){if(j.y>.02)j.vy=-20;j.desl=DESLIZA;return'desliza'}else return;return'lado'}
 export function passo(j,dt){const ev=[];if(j.fim)return ev;j.t+=dt;
